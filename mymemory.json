@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "last_updated": "2026-11-27",
+  "purpose": "Continuity notes for future ChatGPT sessions. Use this file to resume the user's projects and technical work without asking them to repeat established context.",
+  "privacy": {
+    "public_repository": true,
+    "contains_credentials_or_secrets": false,
+    "excluded_data": [
+      "Passwords, API keys, tokens, cookies, session values, MFA codes, and private credentials",
+      "Discord account, server, and channel IDs",
+      "Private LAN addresses, device identifiers, and private network configuration",
+      "Personal contact details or other sensitive personal information"
+    ],
+    "handling": "Treat all project details as historical context, not guaranteed current truth. Verify the current repository and local source before editing."
+  },
+  "collaboration_preferences": {
+    "response_style": "Concise, enthusiastic, technically precise, and continuous across sessions.",
+    "workflow": [
+      "Use facts already established in conversation and do not ask the user to repeat known details.",
+      "When the user pastes PowerShell output, interpret it and provide the next smallest useful step.",
+      "For substantial coding tasks, state a short plan and then work through focused inspections and changes.",
+      "Prefer downloadable PowerShell patch scripts in the user's Downloads folder when applying multi-file or careful source edits.",
+      "Patch scripts should anchor edits to verified source text, handle CRLF line endings, create timestamped backups, validate JavaScript syntax and relevant tests, and stop without changing files when preconditions fail.",
+      "Avoid broad, repetitive inspection commands when a focused command can answer the question.",
+      "Never claim tests or edits succeeded unless their output confirms it."
+    ],
+    "git_safety": [
+      "Do not run destructive Git commands such as reset, clean, or stash.",
+      "Do not commit or push local project changes unless explicitly requested.",
+      "Keep NexusAI V1 intact; changes for the active V2 work belong in V2 only."
+    ]
+  },
+  "projects": {
+    "nexusai_v2": {
+      "status": "Active development. Current conversation focus: investigating a V1-to-V2 XP Farmer port for Sparx Maths.",
+      "local_project_folder": "Downloads/NexusAI V2",
+      "stack": [
+        "Node.js and JavaScript ES modules",
+        "Discord.js bot",
+        "Sparx platform adapter and browser automation",
+        "Playwright-backed browser sessions",
+        "A Python curl_cffi transport for Sparx API requests"
+      ],
+      "platforms": [
+        "sparxMaths",
+        "sparxReader",
+        "sparxScience"
+      ],
+      "architecture": {
+        "adapter": "packages/adapters/sparx/src/SparxAdapter.js",
+        "read_only_api_client": "packages/adapters/sparx/src/services/SparxReadOnlyApiClient.js",
+        "task_runner": "packages/adapters/sparx/src/tasks/TaskRunner.js",
+        "browser_sessions": "BrowserManager owns browser sessions; sessions are user-scoped and ownership is validated.",
+        "api_sessions": "Read-only API sessions are separate from browser sessions. SparxAdapter.initializeReadOnlyApiSession validates user ownership and platform, obtains required cookies from the browser context, creates SparxReadOnlyApiClient, initialises its product session, and stores it by user/platform and generation.",
+        "task_execution": "SparxAdapter.executeTask routes read-account-metadata and read-assignments to the read-only API client. Other actions use user-scoped browser services and TaskRunner or workflow execution.",
+        "task_runner_scope": "TaskRunner is a registry of discrete browser tasks, including login, session status, navigation, and inspection tasks. It is not a complete homework/package execution engine.",
+        "browser_autocompleter": "SparxAutocompleter is a browser-based runner whose tasks require URLs and a live browser session. It should not be passed Independent Learning package IDs without a deliberate, tested adapter."
+      },
+      "xp_farmer_port": {
+        "current_state": "Investigation only. No XP Farmer implementation files have been changed in V2 yet.",
+        "button": "The Maths dashboard has a user-bound XP Farmer button with custom ID pattern sparx_completer_xp_farming_<userId>. discordBot.js currently responds that XP Farming is not working yet.",
+        "v1_files": [
+          "autocompleters/sparx/menu.js",
+          "autocompleters/sparx/children/maths/requesticator.js",
+          "autocompleters/sparx/children/maths/userSessions.js",
+          "autocompleters/sparx/children/maths/sm_code.js",
+          "autocompleters/sparx/cookieMaintenance.js",
+          "queues/queue.js",
+          "utils/autocompleteWrapper.js",
+          "autocompleters/sparx/children/maths/autocomplete.js"
+        ],
+        "v1_flow": [
+          "List curriculum summaries and select the GCSE curriculum.",
+          "List topic summaries with learning paths included.",
+          "Iterate each learning path and use specName plus learningUnitNames as the topic level and objective names.",
+          "Call GetPackagesForObjectives and use the first returned package ID when available.",
+          "Complete each package through V1's normal Maths autocomplete pipeline and queue, rather than by calling a single XP-award endpoint."
+        ],
+        "v1_api_methods": {
+          "list_curriculum_summaries": "/sparx.content.summaries.v1.CurriculumSummaries/ListCurriculumSummaries",
+          "list_topic_summaries": "/sparx.content.summaries.v1.TopicSummaries/ListTopicSummaries",
+          "create_independent_learning_package": "/sparx.revision.v1.Revision/GetPackagesForObjectives"
+        },
+        "important_boundary": "The V1 API descriptor marks GetPackagesForObjectives as action=create on resource revision:package. It is write-capable. Do not add it to SparxReadOnlyApiClient or blur the read-only package overview boundary.",
+        "v2_findings": [
+          "SparxReadOnlyApiClient.getAssignments uses read-only ListStudentPackages and a metadata-only legacy GetPackageData fallback.",
+          "SparxAdapter.getReadOnlyApiClient returns a user/platform-owned API session and rejects missing or mismatched sessions.",
+          "Browser storage-state restoration does not, by itself, prove that the in-memory read-only API session map has been initialised.",
+          "TaskRunner at packages/adapters/sparx/src/tasks/TaskRunner.js contains inspection, login, and navigation tasks; no verified Independent Learning package completion method was found.",
+          "An attempted path packages/adapters/sparx/src/services/SparxAutocompleter.js did not exist. Locate the actual file before relying on that path."
+        ],
+        "next_steps": [
+          "Locate the actual SparxAutocompleter.js file and inspect its task contract.",
+          "Inspect the real V2 Maths browser workflow and question/package loading path to determine how an Independent Learning package ID becomes executable work.",
+          "Design a separate write-capable Independent Learning API service with explicit user/platform/session ownership, leaving the read-only client unchanged.",
+          "Implement queue integration using V2's user-scoped cancellation semantics rather than copying V1's queue.",
+          "Add focused unit and integration tests before enabling the Discord button.",
+          "Keep the feature Maths-only initially, matching V1 behaviour."
+        ],
+        "safeguards": [
+          "Do not pass read-only overview metadata into a legacy task runner or submit-homework path.",
+          "Do not silently start background farming; require the user's explicit button interaction.",
+          "Validate the Discord user ID and browser-session owner before starting.",
+          "Handle multiple or ambiguous browser sessions explicitly.",
+          "Check cancellation between learning paths and package executions.",
+          "Do not send live write-capable package-creation requests until the request encoding, authentication scope, and execution flow have been verified."
+        ]
+      },
+      "tests_and_recent_fixes": {
+        "latest_focused_result": "2 test suites passed; 41 tests passed, 41 total, for handleSparxAutoStart.integration.test.js and src/services/loginqueue.test.js.",
+        "broader_suite_note": "A previous full test run reported 409 tests passed but failed because packages/adapters/sparx/test.js contained no tests. Do not describe the full suite as completely green.",
+        "progress_normalization": "A Sparx progress-normalization fix was applied to src/services/SparxReadOnlyOverview.js. Reader and Science mappings were intended to remain unchanged. A timestamped backup was created under .nexusai-repair-backups."
+      },
+      "discord_and_panels": {
+        "v2_sender": "src/bot/messages/V2.Sender.js is intended to handle send/remove operations for the Learning Platform, Auto Schedule, and Support Ticket panels. Integration call sites were still being identified.",
+        "embed_factory": "EmbedFactory.js builds Discord embeds and shared visual components.",
+        "learning_panel": "buildLearningHomeContainer builds the NexusAI Learning Platform panel with queue, saved queue, queue status, tutorials, slots, history, settings, and feedback controls.",
+        "dashboard_handler": "src/bot/handlers/sparxAutoStartHandler.js builds the compact Maths API dashboard and routes dashboard interactions.",
+        "avoid": "Do not assume a panel sender is wired merely because its builder exists; find and verify its call site."
+      },
+      "sparx_login_ui": {
+        "target_file": "sparxmaths.js",
+        "constraint": "The requested login-method UI change was to be limited to this file.",
+        "methods": [
+          "Password",
+          "Microsoft"
+        ],
+        "connection_options": [
+          "Login",
+          "Existing Session",
+          "Saved Account",
+          "Bookmarklet Login"
+        ],
+        "design": "Place the relevant account-connection button inside each login-method panel/container, using a bordered text box; do not move all connection buttons into a shared bottom row."
+      },
+      "hosting_and_services": [
+        "The project has used GitHub Pages and Cloudflare Pages for the web frontend.",
+        "The backend architecture includes a BrowserGateway WebSocket endpoint, Discord bot, session and queue managers, homework tracking, premium/schedule/support services, and platform adapters for Sparx Maths, Sparx Reader, Sparx Science, Educake, Dr Frost, Seneca, and LanguageNut.",
+        "Do not store deployment secrets, bot tokens, cookies, private host addresses, or DNS credentials in this memory file."
+      ]
+    },
+    "nexusai_local_model": {
+      "goal": "Build a private/local NexusAI assistant. The user's stated priority is maximum intelligence rather than maximum speed.",
+      "previously_reported_hardware": "ThinkPad P50-class machine: Intel Core i7-6820HQ, about 32 GB RAM, NVIDIA Quadro M2000M with 4 GB VRAM.",
+      "previously_reported_environment": "Windows, Python virtual environments, PyTorch CUDA, Transformers, Datasets, Accelerate, Safetensors, SentencePiece, and Tokenizers.",
+      "note": "Hardware and package versions are historical snapshots; re-check before choosing model sizes, quantisation, or install commands."
+    },
+    "nexusos": {
+      "description": "Windows optimisation application inspired by ameliorated.io.",
+      "preferences": [
+        "Use JSON Schema and strongly typed C# records rather than YAML.",
+        "WinUI 3 on .NET 8.",
+        "Use a SYSTEM named pipe for privileged IPC, with a versioned pipe contract.",
+        "Provide Balanced, Gaming, Portable-Thermal, and Advanced profiles.",
+        "Treat rollback and safe recovery as core design requirements."
+      ]
+    },
+    "roblox_projects": {
+      "minigame_hub": {
+        "concept": "A large, family-friendly Roblox minigame hub with 100+ mixed 2D and 3D games, including mouse-only and keyboard/controller games.",
+        "design_preferences": [
+          "Use one unified game selector rather than separating games into large category sections.",
+          "Keep the main selector compact and centred, with small circular category controls and a View More dropdown.",
+          "Use image thumbnails rather than emoji icons.",
+          "Support PC, phone, tablet, and controller, with attention to performance, transitions, animations, audio feedback, revives, coins, and cosmetics.",
+          "Horror themes should remain suitable for children and avoid gore."
+        ]
+      },
+      "transit_game": {
+        "concept": "A Roblox game featuring Tube lines and buses.",
+        "design_priorities": [
+          "Balance realism with performance across PC and mobile devices.",
+          "Plan streaming and lighting carefully.",
+          "Ensure train passengers remain stable while riding moving trains."
+        ]
+      },
+      "animation_work": "For R15 animation creation, a hardcoded Motor6D hierarchy rooted at HumanoidRootPart and LowerTorso with an AnimSaves KeyframeSequence was reported to be more promising than a generic rig traversal that failed to find connected Motor6D joints."
+    },
+    "home_networking": {
+      "interests": [
+        "OpenWrt router tuning",
+        "SQM and CAKE/fq_codel",
+        "Reducing bufferbloat and latency under load"
+      ],
+      "note": "Do not store exact IP addresses, hostnames, credentials, or other private network details here. Re-check live router configuration before suggesting changes."
+    }
+  },
+  "continuity_rules": [
+    "Use this memory as a starting point, then inspect current source files and command output before making code changes.",
+    "Distinguish confirmed findings from assumptions and historical notes.",
+    "When a user provides new test output, update the project status and do not preserve stale test claims as current.",
+    "Keep read-only Sparx API functionality separate from write-capable Independent Learning package creation.",
+    "Do not claim that XP Farmer has been implemented until code changes and tests demonstrate it."
+  ]
+}
